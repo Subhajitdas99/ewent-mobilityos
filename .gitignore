@@ -64,3 +64,6 @@ backend/alembic/versions/*.pyc
 *.pem
 .vercel
 .netlify
+
+# Local test scripts
+test_db.py

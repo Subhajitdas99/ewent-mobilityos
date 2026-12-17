@@ -18,4 +18,6 @@ async def get_dashboard_overview(
     db: Annotated[AsyncSession, Depends(get_db)],
     _: Annotated[User, Depends(require_permission(Permission.DASHBOARD_VIEW))],
 ) -> DashboardOverviewResponse:
-    return await build_dashboard_overview(db)
+    result = await build_dashboard_overview(db)
+    await db.commit()
+    return result

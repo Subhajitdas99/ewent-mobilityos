@@ -2,8 +2,14 @@ import { Bell, Search, User, LogOut, Moon, Sun, ChevronRight, X, UserCog } from 
 import { useState, useMemo, useRef, useEffect } from "react";
 import { useLocation, useNavigate } from "react-router-dom";
 import { cn } from "../lib/utils";
-import { SidebarTrigger } from "./Sidebar";
+import { SidebarTrigger, useSidebar } from "./Sidebar";
 import { useAuth } from "../context/AuthContext";
+
+const NAV_MARGIN_CLASSES = "md:ml-16 lg:ml-16";
+
+function getNavMargin(collapsed: boolean): string {
+  return cn(NAV_MARGIN_CLASSES, collapsed ? "lg:ml-16" : "lg:ml-64");
+}
 
 function formatRole(role: string): string {
   return role
@@ -36,6 +42,7 @@ export function TopNav() {
   const location = useLocation();
   const navigate = useNavigate();
   const { user, logout, is_loading } = useAuth();
+  const { _collapsed: collapsed } = useSidebar();
   const [theme, setTheme] = useState<"light" | "dark">("dark");
   const [searchQuery, setSearchQuery] = useState("");
   const [notificationsOpen, setNotificationsOpen] = useState(false);
@@ -91,10 +98,15 @@ export function TopNav() {
     }
   }, [globalSearchOpen]);
 
+  const navMargin = getNavMargin(collapsed);
+
   if (is_loading || !user) {
     return (
       <header className="sticky top-0 z-30 h-16 border-b border-navy-800 bg-navy-900/80 backdrop-blur-sm">
-        <div className="flex h-full items-center justify-center px-4 lg:px-6 ml-16 lg:ml-64">
+        <div className={cn(
+          "flex h-full items-center justify-center px-4 lg:px-6 transition-all duration-200",
+          navMargin
+        )}>
           <div className="flex items-center gap-2 text-navy-400">
             <div className="h-5 w-5 animate-spin border-2 border-accent-500 border-t-transparent rounded-full" />
             <span className="text-sm">Loading...</span>
@@ -106,7 +118,10 @@ export function TopNav() {
 
   return (
     <header className="sticky top-0 z-30 h-16 border-b border-navy-800 bg-navy-900/80 backdrop-blur-sm">
-      <div className="flex h-full items-center justify-between px-4 lg:px-6 ml-16 lg:ml-64 transition-all duration-200">
+      <div className={cn(
+        "flex h-full items-center justify-between px-4 lg:px-6 transition-all duration-200",
+        navMargin
+      )}>
         <div className="flex items-center gap-4">
           <SidebarTrigger />
           

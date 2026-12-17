@@ -148,7 +148,7 @@ async def refresh_overdue_statuses(db: AsyncSession) -> None:
             changed = True
 
     if changed:
-        await db.commit()
+        await db.flush()
 
 
 async def rentals_by_vehicle(
@@ -393,13 +393,16 @@ async def has_open_maintenance(db: AsyncSession, vehicle_id: UUID) -> bool:
     result = await db.execute(
         select(MaintenanceRecord.id).where(
             MaintenanceRecord.vehicle_id == vehicle_id,
-            MaintenanceRecord.status.in_(ACTIVE_MAINTENANCE_STATUSES),
+            MaintenanceRecord.status.in_(OPEN_MAINTENANCE_STATUSES),
         )
     )
     return result.scalar_one_or_none() is not None
 
 
 async def sync_vehicle_after_maintenance(db: AsyncSession, vehicle: Vehicle) -> None:
+    # OFFLINE vehicles are never automatically changed
+    if vehicle.status == VehicleStatus.OFFLINE:
+        return
     active_rental = await has_active_rental(db, vehicle.id)
     if active_rental:
         vehicle.status = VehicleStatus.RENTED
@@ -407,5 +410,5 @@ async def sync_vehicle_after_maintenance(db: AsyncSession, vehicle: Vehicle) -> 
     if await has_open_maintenance(db, vehicle.id):
         vehicle.status = VehicleStatus.MAINTENANCE
         return
-    if vehicle.status == VehicleStatus.MAINTENANCE:
-        vehicle.status = VehicleStatus.AVAILABLE
+    # At this point vehicle.status is not OFFLINE (checked above), so safe to set AVAILABLE
+    vehicle.status = VehicleStatus.AVAILABLE

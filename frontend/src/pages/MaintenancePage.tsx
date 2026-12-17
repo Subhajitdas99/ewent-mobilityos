@@ -558,7 +558,7 @@ function MaintenanceFormDrawer({
     technician: TECHNICIANS[0],
   });
   const [errors, setErrors] = useState<Record<string, string>>({});
-  const availableVehicles = useMemo(() => vehicles.filter(v => v.status === "available" || v.status === "offline"), [vehicles]);
+  const availableVehicles = useMemo(() => vehicles.filter(v => v.status === "available"), [vehicles]);
 
   const validateForm = () => {
     const newErrors: Record<string, string> = {};

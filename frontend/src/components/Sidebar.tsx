@@ -103,23 +103,22 @@ export function Sidebar() {
       <aside
         className={cn(
           "fixed left-0 top-0 z-40 h-screen border-r border-navy-800 bg-navy-900 transition-all duration-200 ease-in-out",
-          collapsed ? "w-16" : "w-64",
-          mobileOpen ? "translate-x-0" : "-translate-x-full lg:translate-x-0"
+          "w-16 md:w-16 lg:w-64",
+          collapsed && "lg:w-16",
+          mobileOpen ? "translate-x-0" : "-translate-x-full md:translate-x-0"
         )}
         aria-label="Main navigation"
       >
         <div className="flex h-full flex-col">
           <div className="flex h-16 items-center justify-between border-b border-navy-800 px-4">
-            {!collapsed && (
-              <NavLink to="/" className="flex items-center gap-2 font-semibold text-lg text-navy-50">
-                <Zap className="h-6 w-6 text-accent-500" />
-                <span className="truncate">EWENT MobilityOS</span>
-              </NavLink>
-            )}
+            <NavLink to="/" className="flex items-center gap-2 font-semibold text-lg text-navy-50">
+              <Zap className="h-6 w-6 text-accent-500" />
+              <span className="hidden lg:inline truncate">EWENT MobilityOS</span>
+            </NavLink>
             <button
               onClick={() => setCollapsed(!collapsed)}
               className={cn(
-                "flex h-9 w-9 items-center justify-center rounded-lg text-navy-400 transition-colors hover:bg-navy-800 hover:text-navy-50 lg:hidden",
+                "flex h-9 w-9 items-center justify-center rounded-lg text-navy-400 transition-colors hover:bg-navy-800 hover:text-navy-50 hidden lg:flex",
                 collapsed && "rotate-180"
               )}
               aria-label={collapsed ? "Expand sidebar" : "Collapse sidebar"}
@@ -144,20 +143,18 @@ export function Sidebar() {
                 onClick={() => setMobileOpen(false)}
               >
                 <item.icon className="h-5 w-5 flex-shrink-0" />
-                {!collapsed && <span className="truncate">{item.label}</span>}
+                <span className="hidden lg:inline truncate">{item.label}</span>
               </NavLink>
             ))}
           </nav>
 
           <div className="border-t border-navy-800 p-4">
-            {!collapsed && (
-              <div className="rounded-lg bg-navy-800/50 p-3 text-xs text-navy-400 animate-in">
-                <p className="font-medium text-navy-300">EWENT MobilityOS</p>
-                <p>Smart Mobility Operations & Intelligence Platform</p>
-                <p className="mt-2">v0.1.0 - Independent Prototype</p>
-                <p className="mt-1 text-[10px] text-navy-500">Synthetic demo data only</p>
-              </div>
-            )}
+            <div className="rounded-lg bg-navy-800/50 p-3 text-xs text-navy-400 animate-in hidden lg:block">
+              <p className="font-medium text-navy-300">EWENT MobilityOS</p>
+              <p>Smart Mobility Operations & Intelligence Platform</p>
+              <p className="mt-2">v0.1.0 - Independent Prototype</p>
+              <p className="mt-1 text-[10px] text-navy-500">Synthetic demo data only</p>
+            </div>
           </div>
         </div>
       </aside>

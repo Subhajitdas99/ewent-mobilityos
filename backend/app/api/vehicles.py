@@ -48,6 +48,7 @@ async def list_vehicles(
     hub: Annotated[str | None, Query(max_length=120)] = None,
 ) -> VehicleListResponse:
     await refresh_overdue_statuses(db)
+    await db.commit()
     query = select(Vehicle)
     if search:
         term = f"%{search.strip()}%"
@@ -120,6 +121,7 @@ async def get_vehicle(
     _: Annotated[User, Depends(require_permission(Permission.FLEET_VIEW))],
 ) -> VehicleResponse:
     await refresh_overdue_statuses(db)
+    await db.commit()
     vehicle = await _get_vehicle_or_404(db, vehicle_id)
     return (await vehicle_responses_for_vehicles(db, [vehicle]))[0]
 

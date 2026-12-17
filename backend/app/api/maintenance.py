@@ -24,6 +24,7 @@ from app.schemas.operations import (
     MaintenanceResponse,
 )
 from app.services.operations import (
+    OPEN_MAINTENANCE_STATUSES,
     maintenance_responses,
     next_business_code,
     refresh_overdue_statuses,
@@ -67,6 +68,7 @@ async def list_maintenance(
     vehicle_id: Annotated[UUID | None, Query()] = None,
 ) -> MaintenanceListResponse:
     await refresh_overdue_statuses(db)
+    await db.commit()
     query = select(MaintenanceRecord).join(
         Vehicle, MaintenanceRecord.vehicle_id == Vehicle.id
     )
@@ -126,18 +128,16 @@ async def create_maintenance(
             status_code=status.HTTP_409_CONFLICT,
             detail="Vehicle currently has an active rental",
         )
-    active_maintenance = await db.execute(
+    existing_open_maintenance = await db.execute(
         select(MaintenanceRecord.id).where(
             MaintenanceRecord.vehicle_id == vehicle.id,
-            MaintenanceRecord.status.in_(
-                (MaintenanceStatus.IN_PROGRESS, MaintenanceStatus.OVERDUE)
-            ),
+            MaintenanceRecord.status.in_(OPEN_MAINTENANCE_STATUSES),
         )
     )
-    if active_maintenance.scalar_one_or_none() is not None:
+    if existing_open_maintenance.scalar_one_or_none() is not None:
         raise HTTPException(
             status_code=status.HTTP_409_CONFLICT,
-            detail="Vehicle already has maintenance in progress",
+            detail="Vehicle already has an open maintenance record",
         )
     record = MaintenanceRecord(
         code=await next_business_code(db, MaintenanceRecord, "MNT"),
@@ -151,6 +151,8 @@ async def create_maintenance(
         hub=vehicle.hub,
     )
     db.add(record)
+    await db.flush()
+    await sync_vehicle_after_maintenance(db, vehicle)
     await db.commit()
     await db.refresh(record)
     return (await maintenance_responses(db, [record]))[0]
@@ -163,6 +165,7 @@ async def get_maintenance(
     _: Annotated[User, Depends(require_permission(Permission.MAINTENANCE_VIEW))],
 ) -> MaintenanceResponse:
     await refresh_overdue_statuses(db)
+    await db.commit()
     record = await _get_record_or_404(db, record_id)
     return (await maintenance_responses(db, [record]))[0]
 
@@ -196,18 +199,19 @@ async def start_maintenance(
         select(MaintenanceRecord.id).where(
             MaintenanceRecord.vehicle_id == vehicle.id,
             MaintenanceRecord.id != record.id,
-            MaintenanceRecord.status.in_(
-                (MaintenanceStatus.IN_PROGRESS, MaintenanceStatus.OVERDUE)
-            ),
+            MaintenanceRecord.status.in_(OPEN_MAINTENANCE_STATUSES),
         )
     )
     if other_open.scalar_one_or_none() is not None:
         raise HTTPException(
             status_code=status.HTTP_409_CONFLICT,
-            detail="Vehicle already has maintenance in progress",
+            detail="Vehicle already has an open maintenance record",
         )
     record.status = MaintenanceStatus.IN_PROGRESS
-    vehicle.status = VehicleStatus.MAINTENANCE
+    if vehicle.status != VehicleStatus.OFFLINE:
+        vehicle.status = VehicleStatus.MAINTENANCE
+    await db.flush()
+    await sync_vehicle_after_maintenance(db, vehicle)
     await db.commit()
     await db.refresh(record)
     return (await maintenance_responses(db, [record]))[0]

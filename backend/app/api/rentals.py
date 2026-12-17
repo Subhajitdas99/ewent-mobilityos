@@ -78,6 +78,7 @@ async def list_rentals(
     vehicle_id: Annotated[UUID | None, Query()] = None,
 ) -> RentalListResponse:
     await refresh_overdue_statuses(db)
+    await db.commit()
     query = select(Rental).join(Customer, Rental.customer_id == Customer.id).join(
         Vehicle, Rental.vehicle_id == Vehicle.id
     )
@@ -179,6 +180,7 @@ async def get_rental(
     _: Annotated[User, Depends(require_permission(Permission.RENTALS_VIEW))],
 ) -> RentalResponse:
     await refresh_overdue_statuses(db)
+    await db.commit()
     rental = await _get_rental_or_404(db, rental_id)
     return (await rental_responses(db, [rental]))[0]
 
